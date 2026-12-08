@@ -1,0 +1,4 @@
+node_modules/
+.DS_Store
+# Local test data for typing "test" in the job URL box (private: real lockfile + Wiz report)
+fixtures/test/

@@ -1,0 +1,20 @@
+{
+  "name": "cvefix-plan",
+  "version": "0.1.0",
+  "description": "Explore the installed dependency tree of a Node project and work out which packages need bumping to pick up a fixed version of a vulnerable dependency.",
+  "bin": {
+    "cvefix-plan": "bin/cvefix-plan.js"
+  },
+  "main": "lib/session.js",
+  "scripts": {
+    "start": "node --use-system-ca bin/cvefix-plan.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "semver": "^7.6.3"
+  }
+}

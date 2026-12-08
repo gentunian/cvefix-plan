@@ -1,0 +1,68 @@
+{
+  // Run and Debug (F5). Breakpoints work in bin/ and lib/ (the server).
+  // The UI in public/ runs in the browser: debug it with the browser's dev tools.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Server",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/bin/cvefix-plan.js",
+      // Trust the OS certificate store too (for TLS-inspecting proxies). Needs Node 22.15+.
+      "runtimeArgs": ["--use-system-ca"],
+      "args": ["--no-open", "--port", "4870"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      // Opens the page once the server is up. Over Remote-SSH, VS Code forwards the port to your machine first.
+      "serverReadyAction": {
+        "pattern": "Open (http://127\\.0\\.0\\.1:[0-9]+/)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Server with a project",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/bin/cvefix-plan.js",
+      // Trust the OS certificate store too (for TLS-inspecting proxies). Needs Node 22.15+.
+      "runtimeArgs": ["--use-system-ca"],
+      "args": ["${input:project}", "--no-open", "--port", "4870"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "Open (http://127\\.0\\.0\\.1:[0-9]+/)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Tests",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--use-system-ca", "--test"],
+      "args": ["test/*.test.js"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Attach to a running server",
+      "type": "node",
+      "request": "attach",
+      // Pick a node process started with --inspect (for example: node --inspect bin/cvefix-plan.js --no-open).
+      "processId": "${command:PickProcess}",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "project",
+      "type": "promptString",
+      "description": "Project folder, package-lock.json path or GitHub URL to load",
+      "default": "${workspaceFolder}"
+    }
+  ]
+}

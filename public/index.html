@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cvefix-plan</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>try { const t = localStorage.getItem('cvefix-plan:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+  <header class="top">
+    <button id="tog-side" class="icon-btn" title="Hide the left sidebar ( [ )" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    <div class="brand">
+      <strong id="proj-name">cvefix-plan</strong>
+      <span id="proj-meta" class="chips"></span>
+    </div>
+    <div class="actions">
+      <button id="btn-scan" title="Load a package-lock.json: open a file, read the clipboard or paste it">Scan…</button>
+      <input id="file-input" type="file" accept=".json,application/json" multiple hidden>
+      <span class="divider"></span>
+      <button id="btn-audit" title="Send installed package names and versions to the registry's advisory endpoint (same as npm audit)">Check advisories</button>
+      <button id="btn-reset" disabled>Reset changes</button>
+      <span class="divider"></span>
+      <button id="tog-theme" class="icon-btn" data-mode="auto" title="Theme: follows the system. Click for light.">
+        <svg class="ico ico-auto" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        <svg class="ico ico-light" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="ico ico-dark" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="tog-detail" class="icon-btn" title="Hide the right sidebar ( ] )" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4v16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <input id="search" type="search" placeholder="Search packages  ( / )" autocomplete="off" spellcheck="false">
+      <section id="wiz-box" class="wiz" hidden></section>
+      <section id="scenario" class="scenario" hidden></section>
+      <div id="vuln-box" hidden>
+        <h3>Vulnerable <span id="vuln-count" class="count"></span></h3>
+        <ul id="vuln-list" class="pkg-list"></ul>
+      </div>
+      <h3 id="results-title">Packages <span id="pkg-count" class="count"></span></h3>
+      <ul id="results" class="pkg-list"></ul>
+    </aside>
+
+    <main class="tree-pane" id="tree-pane">
+      <div class="drop-overlay" id="drop-overlay" hidden>
+        <div class="drop-msg"><strong>Drop package-lock.json</strong><span>Add package.json too if you have it</span></div>
+      </div>
+      <div class="tree-head">
+        <div class="view-tabs" id="view-tabs" hidden>
+          <button type="button" data-view="board">Fix board</button>
+          <button type="button" data-view="tree">Dependency tree</button>
+        </div>
+        <h2 id="tree-title">Dependency tree</h2>
+        <div class="legend" id="legend">
+          <span class="badge changed">changed</span>
+          <span class="badge new">new install</span>
+          <span class="badge override">needs override</span>
+          <span class="badge invalid">range violated</span>
+          <span class="badge vuln">vulnerable</span>
+        </div>
+      </div>
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="dropzone">
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>Drop package-lock.json here</strong>
+          <span class="muted small">Drop its package.json too if you have it. If you don't, the copy stored in the lockfile is used.</span>
+          <div class="btn-row">
+            <button data-act="open">Choose file…</button>
+            <button data-act="clip" class="primary">From clipboard</button>
+          </div>
+        </div>
+        <div class="or"><span>or paste it</span></div>
+        <textarea id="paste-inline" class="paste-box" spellcheck="false" placeholder='{&#10;  "name": "my-app",&#10;  "lockfileVersion": 3,&#10;  "packages": { … }&#10;}'></textarea>
+        <div class="paste-actions">
+          <span id="paste-inline-status" class="muted small">Tip: ⌘V / Ctrl+V anywhere on the page works too.</span>
+          <button id="paste-inline-go" class="primary" disabled>Build tree</button>
+        </div>
+      </div>
+      <section id="board" class="board" hidden></section>
+      <ul id="tree" class="tree"></ul>
+    </main>
+
+    <section class="detail" id="detail">
+      <div class="empty">
+        <p>Search for a package (for example the one an advisory names), pick the installed version, choose the version you want and press <em>Try version</em>.</p>
+        <p class="muted">The tree refreshes with the result. If the dependents' ranges can't reach it, you'll get the override to put in package.json.</p>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="paste-dialog" class="paste-dialog">
+    <form method="dialog">
+      <h2>Scan a project</h2>
+      <p class="muted small">This replaces the current tree. Your tried changes are dropped.</p>
+      <div class="gha">
+        <label for="gha-url"><strong>From a GitHub Actions job</strong> <span class="muted small">(a "Wiz scan for &lt;app&gt;" job)</span></label>
+        <div class="pick-row">
+          <input id="gha-url" type="text" spellcheck="false" placeholder="https://github.com/owner/repo/actions/runs/123/job/456">
+          <button type="button" id="gha-go" class="primary">Load and fix</button>
+        </div>
+        <div id="gha-status" class="small muted">Loads the lockfile at the job's commit, reads its wiz-scan-report artifact and tries the fix version for every finding.</div>
+      </div>
+      <div class="or"><span>or load a lockfile</span></div>
+      <div class="dropzone compact" id="scan-drop">
+        <strong>Drop package-lock.json here</strong>
+        <span class="muted small">Add its package.json too if you have it.</span>
+        <div class="btn-row">
+          <button type="button" data-act="open">Choose file…</button>
+          <button type="button" data-act="clip">From clipboard</button>
+        </div>
+      </div>
+      <div class="or"><span>or paste it</span></div>
+      <textarea id="paste-lock" class="paste-box" spellcheck="false" placeholder='{ "name": "my-app", "lockfileVersion": 3, "packages": { … } }'></textarea>
+      <div id="paste-lock-status" class="small muted"></div>
+      <details>
+        <summary>Also paste package.json (optional)</summary>
+        <textarea id="paste-pkg" class="paste-box short" spellcheck="false" placeholder='{ "name": "my-app", "dependencies": { … } }'></textarea>
+        <div id="paste-pkg-status" class="small muted"></div>
+      </details>
+      <div class="paste-actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button id="paste-go" class="primary" value="go" disabled>Build tree</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="busy" class="busy" hidden><div>Building tree…</div></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
